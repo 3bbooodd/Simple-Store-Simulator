@@ -1,5 +1,6 @@
 module Catalog
 
+open System
 open Models
 
 let private products: Product list =
@@ -41,3 +42,7 @@ let private products: Product list =
         Description = "Dimmable desk lamp with USB charging port" } ]
 
 let allProducts () = products
+
+let findProduct (name: string) =
+    products
+    |> List.tryFind (fun product -> String.Equals(product.Name, name, StringComparison.OrdinalIgnoreCase))

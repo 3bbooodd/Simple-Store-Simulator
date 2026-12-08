@@ -5,6 +5,14 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Models.fs" />
+    <Compile Include="Catalog.fs" />
+    <Compile Include="CartAdd.fs" />
+    <Compile Include="CartRemove.fs" />
+    <Compile Include="CartView.fs" />
+    <Compile Include="Checkout.fs" />
+    <Compile Include="BrowseView.fs" />
+    <Compile Include="MainForm.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 </Project>

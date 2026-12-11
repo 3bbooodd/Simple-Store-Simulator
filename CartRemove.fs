@@ -1,6 +1,7 @@
 module CartRemove
 
 open System
+open System.Windows.Forms
 open Models
 
 /// The result of trying to remove a product from the cart.
@@ -29,3 +30,23 @@ let removeMessage (result: RemoveResult) : string =
     | Removed _ -> "Item removed from the cart."
     | NotInCart name -> sprintf "\"%s\" is not in the cart." name
     | EmptyCart -> "Your cart is empty."
+
+/// Builds the Remove button for the main form.
+/// getSelectedName: the product name selected in the cart list (None if nothing is selected)
+/// getCart: the current cart (kept in MainForm)
+/// onRemoved: called with the new cart so MainForm can store it and refresh the cart view
+let createRemoveButton (getSelectedName: unit -> string option)
+                       (getCart: unit -> Cart)
+                       (onRemoved: Cart -> unit) : Button =
+    let button = new Button(Text = "Remove", Width = 120, Height = 32)
+    button.Click.Add(fun _ ->
+        match getCart (), getSelectedName () with
+        | [], _ ->
+            MessageBox.Show(removeMessage EmptyCart) |> ignore
+        | _, None ->
+            MessageBox.Show("Select an item in the cart first.") |> ignore
+        | cart, Some name ->
+            match removeFromCart name cart with
+            | Removed newCart -> onRemoved newCart
+            | other -> MessageBox.Show(removeMessage other) |> ignore)
+    button

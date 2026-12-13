@@ -16,20 +16,39 @@ let formatCartLine (name: string, qty: int) : string =
         sprintf "%s | Price unavailable | Quantity: %d"
             name qty
 
-let createCartPanel () : Control * (Cart -> unit) =
+let createCartPanel () : Control * (Cart -> unit) * (unit -> string option) =
 
     let background = Color.FromArgb(243, 246, 250)
     let navy = Color.FromArgb(30, 55, 90)
     let muted = Color.FromArgb(120, 132, 148)
     let blue = Color.FromArgb(225, 239, 252)
     let shadow = Color.FromArgb(226, 233, 242)
+    let selectedBackground = Color.FromArgb(175, 215, 248)
 
     let panel = new Panel()
     panel.Dock <- DockStyle.Fill
     panel.BackColor <- background
     panel.Padding <- Padding(20)
 
-    // Header
+    let mutable selectedName: string option = None
+    let mutable selectedWrapper: Panel option = None
+    let mutable selectedButton: Button option = None
+
+    let selectCard (wrapper: Panel) (button: Button) (name: string) =
+        match selectedWrapper, selectedButton with
+        | Some previousWrapper, Some previousButton ->
+            previousWrapper.BackColor <- shadow
+            previousWrapper.BorderStyle <- BorderStyle.None
+            previousButton.Text <- "Select"
+        | _ -> ()
+
+        selectedName <- Some name
+        selectedWrapper <- Some wrapper
+        selectedButton <- Some button
+        wrapper.BackColor <- selectedBackground
+        wrapper.BorderStyle <- BorderStyle.FixedSingle
+        button.Text <- "Selected"
+
     let header = new Panel()
     header.Dock <- DockStyle.Top
     header.Height <- 95
@@ -54,7 +73,6 @@ let createCartPanel () : Control * (Cart -> unit) =
     header.Controls.Add(subtitle)
     header.Controls.Add(title)
 
-    // Products container
     let cardsPanel = new FlowLayoutPanel()
     cardsPanel.Dock <- DockStyle.Fill
     cardsPanel.FlowDirection <- FlowDirection.TopDown
@@ -63,7 +81,6 @@ let createCartPanel () : Control * (Cart -> unit) =
     cardsPanel.Padding <- Padding(8, 8, 8, 8)
     cardsPanel.BackColor <- background
 
-    // Empty cart view
     let emptyPanel = new Panel()
     emptyPanel.Dock <- DockStyle.Fill
     emptyPanel.BackColor <- Color.White
@@ -87,7 +104,6 @@ let createCartPanel () : Control * (Cart -> unit) =
     emptyPanel.Controls.Add(emptyLabel)
     emptyPanel.Controls.Add(emptyIcon)
 
-    // Create a product card
     let createProductCard (name: string) (qty: int) =
 
         let wrapper = new Panel()
@@ -100,7 +116,39 @@ let createCartPanel () : Control * (Cart -> unit) =
         let card = new Panel()
         card.Dock <- DockStyle.Fill
         card.BackColor <- Color.White
-        card.Padding <- Padding(16)
+        card.Padding <- Padding(8)
+
+        let selectButton = new Button()
+        selectButton.Text <- "Select"
+        selectButton.Size <- Size(84, 30)
+        selectButton.Location <- Point(8, 16)
+        selectButton.FlatStyle <- FlatStyle.Flat
+        selectButton.FlatAppearance.BorderSize <- 0
+        selectButton.BackColor <- blue
+        selectButton.ForeColor <- Color.FromArgb(35, 125, 195)
+        selectButton.Font <- new Font("Segoe UI", 9.0f, FontStyle.Bold)
+        selectButton.Click.Add(fun _ -> selectCard wrapper selectButton name)
+
+        let productName = new Label()
+        productName.Text <- name
+        productName.Location <- Point(104, 6)
+        productName.Size <- Size(max 120 (wrapper.Width - 220), 30)
+        productName.Font <- new Font("Segoe UI", 11.0f, FontStyle.Bold)
+        productName.ForeColor <- Color.FromArgb(35, 40, 48)
+        productName.TextAlign <- ContentAlignment.MiddleLeft
+        productName.AutoEllipsis <- true
+
+        let price = new Label()
+        price.Text <-
+            match Catalog.findProduct name with
+            | Some product -> sprintf "each $%M" product.Price
+            | None -> "Price unavailable"
+
+        price.Location <- Point(104, 39)
+        price.Size <- Size(190, 22)
+        price.Font <- new Font("Segoe UI", 10.0f)
+        price.ForeColor <- muted
+        price.TextAlign <- ContentAlignment.MiddleLeft
 
         let quantity = new Label()
         quantity.Text <- sprintf "Qty: %d" qty
@@ -109,41 +157,36 @@ let createCartPanel () : Control * (Cart -> unit) =
         quantity.ForeColor <- Color.FromArgb(35, 125, 195)
         quantity.Font <- new Font("Segoe UI", 9.0f, FontStyle.Bold)
         quantity.Padding <- Padding(7, 5, 7, 5)
-        quantity.Location <- Point(16, 25)
-
-        let productName = new Label()
-        productName.Text <- name
-        productName.Dock <- DockStyle.Top
-        productName.Height <- 35
-        productName.Font <- new Font("Segoe UI", 11.0f, FontStyle.Bold)
-        productName.ForeColor <- Color.FromArgb(35, 40, 48)
-        productName.TextAlign <- ContentAlignment.MiddleRight
-
-        let price = new Label()
-        price.Text <-
-            match Catalog.findProduct name with
-            | Some product -> sprintf "each $%M" product.Price
-            | None -> "Price unavailable"
-
-        price.Dock <- DockStyle.Top
-        price.Height <- 28
-        price.Font <- new Font("Segoe UI", 10.0f)
-        price.ForeColor <- muted
-        price.TextAlign <- ContentAlignment.MiddleRight
+        quantity.Location <- Point(wrapper.Width - 96, 25)
 
         let tooltip = new ToolTip()
         tooltip.SetToolTip(card, formatCartLine (name, qty))
 
+        card.Controls.Add(selectButton)
         card.Controls.Add(quantity)
         card.Controls.Add(price)
         card.Controls.Add(productName)
 
+        let clickableControls: Control list =
+            [ wrapper :> Control
+              card :> Control
+              quantity :> Control
+              productName :> Control
+              price :> Control ]
+
+        clickableControls
+        |> List.iter (fun control ->
+            control.Cursor <- Cursors.Hand
+            control.Click.Add(fun _ -> selectCard wrapper selectButton name))
+
         wrapper.Controls.Add(card)
         wrapper
 
-    // Refresh cart contents
     let refreshCart (cart: Cart) =
 
+        selectedName <- None
+        selectedWrapper <- None
+        selectedButton <- None
         cardsPanel.Controls.Clear()
 
         match cartSummary cart with
@@ -160,11 +203,12 @@ let createCartPanel () : Control * (Cart -> unit) =
                 let card = createProductCard name qty
                 cardsPanel.Controls.Add(card))
 
-    // Initialize empty cart
     refreshCart []
 
     panel.Controls.Add(emptyPanel)
     panel.Controls.Add(cardsPanel)
     panel.Controls.Add(header)
 
-    (panel :> Control), refreshCart
+    let getSelectedName () = selectedName
+
+    (panel :> Control), refreshCart, getSelectedName

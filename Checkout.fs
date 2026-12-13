@@ -2,7 +2,6 @@ module Checkout
 
 open Models
 
-// Calculate the total price of all products in the cart
 let calculateTotal (cart: Cart) : decimal =
     cart
     |> List.sumBy (fun name ->
@@ -11,7 +10,6 @@ let calculateTotal (cart: Cart) : decimal =
         | None -> 0M
     )
 
-// Create receipt lines for the cart
 let receiptLines (cart: Cart) : string list =
     cart
     |> List.countBy id
@@ -24,7 +22,6 @@ let receiptLines (cart: Cart) : string list =
             sprintf "%s x%d - Product not found" name quantity
     )
 
-// Create the checkout summary
 let checkoutSummary (cart: Cart) : string =
     if List.isEmpty cart then
         "Your cart is empty!"

@@ -7,7 +7,6 @@ open System.Windows.Forms
 let main _ =
     Application.EnableVisualStyles()
     Application.SetCompatibleTextRenderingDefault(false)
-    use form = new Form()
-    form.Text <- "Store Simulator"
+    use form = MainForm.create ()
     Application.Run(form)
     0

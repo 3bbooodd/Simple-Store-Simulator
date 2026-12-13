@@ -3,9 +3,7 @@ module AddToCartView
 open System.Windows.Forms
 open Models
 
-let createView (initialCart: Cart) (onCartUpdated: Cart -> unit) : Control =
-
-    let mutable currentCart = initialCart
+let createView (getCart: unit -> Cart) (onCartUpdated: Cart -> unit) : Control =
 
     let panel = new FlowLayoutPanel()
     panel.Dock <- DockStyle.Top
@@ -30,9 +28,8 @@ let createView (initialCart: Cart) (onCartUpdated: Cart -> unit) : Control =
         if productName = "" then
             MessageBox.Show("Please enter a product name.") |> ignore
         else
-            match CartAdd.addToCart productName currentCart with
+            match CartAdd.addToCart productName (getCart ()) with
             | CartAdd.Added newCart ->
-                currentCart <- newCart
                 onCartUpdated newCart
                 MessageBox.Show(productName + " added successfully!") |> ignore
                 nameBox.Clear()

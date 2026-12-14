@@ -8,6 +8,7 @@
     <Compile Include="Models.fs" />
     <Compile Include="Catalog.fs" />
     <Compile Include="CartAdd.fs" />
+    <Compile Include="AddToCartView.fs" />
     <Compile Include="CartRemove.fs" />
     <Compile Include="CartView.fs" />
     <Compile Include="Checkout.fs" />
